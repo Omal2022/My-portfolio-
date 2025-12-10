@@ -34,6 +34,7 @@ const ExperienceSection = () => {
       ],
       tech: ["React", "Express,js", "MongoDB", "Google APIs"],
       color: "from-yellow-400 to-orange-500",
+      icon: <Globe className="w-6 h-6" />,
     },
     {
       type: "hackathon",
@@ -52,6 +53,7 @@ const ExperienceSection = () => {
       ],
       tech: ["React", "Node.js", "MongoDB", "Africa's Talking APIs"],
       color: "from-yellow-400 to-orange-500",
+      icon: <Trophy className="w-6 h-6" />,
     },
   ];
 
