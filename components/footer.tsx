@@ -22,10 +22,10 @@ const Footer = () => {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>© 2025 Chika Egulemu</span>
           </div>
-
+{/* 
           <div className="text-sm text-muted-foreground">
             <span className="font-mono">Made with Next.js & Tailwind</span>
-          </div>
+          </div> */}
         </motion.div>
       </div>
     </footer>
