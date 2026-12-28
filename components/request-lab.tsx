@@ -320,7 +320,7 @@ export function RequestLab() {
   const section = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const seen = useInView(section, { once: true, amount: 0.5 });
+  const seen = useInView(section, { once: true, amount: 0.3 });
 
   const step = typing ? undefined : steps[index];
   const running = Boolean(typing || step);
@@ -440,7 +440,7 @@ export function RequestLab() {
   const lastLine = lines[lines.length - 1];
 
   return (
-    <div ref={section} className="grid gap-5 lg:grid-cols-[1fr_1.12fr]">
+    <div ref={section} className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
       <div className="flex flex-col rounded-xl border bg-panel">
         <div className="flex flex-1 items-center p-4 sm:p-6">
           <FlowGraph
@@ -463,7 +463,7 @@ export function RequestLab() {
                   ? 'VeiraPay, payments in a chat'
                   : 'AgriSOS, help without internet'}
               </h3>
-              <div className="flex flex-wrap gap-2">
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
                 {scenarioIds
                   .filter((s) => scenarios[s].system === id)
                   .map((s) => {
@@ -475,7 +475,7 @@ export function RequestLab() {
                         aria-disabled={running}
                         onClick={() => !running && run(s, false)}
                         className={cn(
-                          'inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-[0.9375rem] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97]',
+                          'inline-flex h-11 shrink-0 items-center gap-2 rounded-lg border px-3.5 text-[0.9375rem] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.97]',
                           current === s
                             ? 'border-primary bg-primary text-primary-foreground'
                             : 'hover:bg-accent aria-disabled:cursor-wait',
@@ -514,7 +514,7 @@ export function RequestLab() {
           </button>
         ))}
       >
-        <div className="relative h-[27rem] lg:h-auto lg:min-h-[30rem] lg:flex-1">
+        <div className="relative h-[21rem] sm:h-[27rem] lg:h-auto lg:min-h-[30rem] lg:flex-1">
           <div
             ref={screen}
             onClick={() =>
@@ -586,7 +586,7 @@ export function RequestLab() {
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="terminal-input min-w-0 flex-1 bg-transparent caret-signal placeholder:text-muted-foreground"
+                  className="terminal-input min-w-0 flex-1 bg-transparent text-base sm:text-[length:inherit] caret-signal placeholder:text-muted-foreground"
                 />
               </form>
             )}

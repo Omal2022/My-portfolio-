@@ -55,7 +55,11 @@ const machine: Record<
     ],
   },
   released: { tone: 'ok', detail: 'The seller is paid and escrow is back to zero.', moves: [] },
-  refunded: { tone: 'ok', detail: 'The buyer has their money and escrow is back to zero.', moves: [] },
+  refunded: {
+    tone: 'ok',
+    detail: 'The buyer has their money and escrow is back to zero.',
+    moves: [],
+  },
 };
 
 export function EscrowLedger() {
@@ -129,14 +133,20 @@ export function EscrowLedger() {
 
       <div className="border-t p-4 sm:p-6 lg:border-l lg:border-t-0">
         {/* Room for four postings, so the panel never changes height */}
-        <div className="min-h-[17rem]">
+        <div className="min-h-[13.5rem] sm:min-h-[17rem]">
           <table className="w-full tabular-nums">
             <caption className="pb-3 text-left text-lg font-bold">Ledger</caption>
             <thead className="border-b text-sm text-muted-foreground">
               <tr>
-                <th scope="col" className="py-2 text-left font-medium">Account</th>
-                <th scope="col" className="py-2 text-right font-medium">Debit</th>
-                <th scope="col" className="py-2 text-right font-medium">Credit</th>
+                <th scope="col" className="py-2 text-left font-medium">
+                  Account
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Debit
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Credit
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -146,12 +156,20 @@ export function EscrowLedger() {
                     key={e.id}
                     initial={{ opacity: 0, x: reduced ? 0 : 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.3, delay: reduced ? 0 : 0.35 + (i % 2) * 0.1, ease: [0.2, 0, 0, 1] }}
+                    transition={{
+                      duration: 0.3,
+                      delay: reduced ? 0 : 0.35 + (i % 2) * 0.1,
+                      ease: [0.2, 0, 0, 1],
+                    }}
                     className="border-b"
                   >
                     <td className="py-2.5">{e.account}</td>
-                    <td className="py-2.5 text-right text-signal">{e.side === 'debit' && naira(AMOUNT)}</td>
-                    <td className="py-2.5 text-right text-ok">{e.side === 'credit' && naira(AMOUNT)}</td>
+                    <td className="py-2.5 text-right text-signal">
+                      {e.side === 'debit' && naira(AMOUNT)}
+                    </td>
+                    <td className="py-2.5 text-right text-ok">
+                      {e.side === 'credit' && naira(AMOUNT)}
+                    </td>
                   </motion.tr>
                 ))}
               </AnimatePresence>

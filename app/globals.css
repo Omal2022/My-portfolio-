@@ -102,7 +102,7 @@
   }
 
   .section {
-    @apply py-20 lg:py-28;
+    @apply py-14 sm:py-20 lg:py-28;
   }
 
   .font-display {
@@ -135,6 +135,13 @@
     }
   }
 
+  /* Small letters hold few characters, so the heading behind them carries more of the shape */
+  @media (max-width: 767px) {
+    .glyph-name {
+      --glyph-guide: 0.45;
+    }
+  }
+
   /* The name is typed into empty space: a caret waits, then the characters arrive.
      Without scripts, or if they fail, the plain heading appears by itself. */
   .glyph-caret {
@@ -153,7 +160,7 @@
 
   /* Once the particles take over, the real heading stays as a faint guide under them */
   html .glyph-name[data-glyphs='on'] {
-    opacity: 0.16;
+    opacity: var(--glyph-guide, 0.16);
     animation: none;
     transition: opacity 1.4s ease-out 0.5s;
   }

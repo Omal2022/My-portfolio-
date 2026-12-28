@@ -62,7 +62,7 @@ export function CommandMenu() {
       <CommandDialog open={open} onOpenChange={setOpen}>
         <DialogTitle className="sr-only">Command menu</DialogTitle>
         <DialogDescription className="sr-only">Jump to a section or run an action</DialogDescription>
-        <CommandInput placeholder="Type a command" />
+        <CommandInput placeholder="Type a command" className="text-base" />
         <CommandList>
           <CommandEmpty>Nothing matches that.</CommandEmpty>
           <CommandGroup heading="Go to">

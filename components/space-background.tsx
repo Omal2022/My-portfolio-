@@ -86,8 +86,8 @@ export function SpaceBackground() {
           ctx.ellipse(cx, cy, rx, rx * SQUASH, TILT, 0, Math.PI * 2);
           ctx.stroke();
 
-          // A request running the orbit, with a fading tail.
-          for (let t = 0; t < 14; t++) {
+          // A request running the orbit, with a fading tail. On a phone it would cross the text.
+          for (let t = 0; t < 14 && w >= 768; t++) {
             const dir = Math.sign(orbit.speed);
             const p = place(orbit, time * 0.0005 * dir + i * 2 - t * 0.022 * dir, cx, cy);
             ctx.globalAlpha = (1 - t / 14) * 0.85 * strength;
@@ -137,8 +137,11 @@ export function SpaceBackground() {
     };
 
     const resize = () => {
-      w = window.innerWidth;
-      h = window.innerHeight;
+      // Phones fire this whenever the browser bar slides, so only react to a real change.
+      const box = canvas.parentElement!;
+      if (w === box.clientWidth && h === box.clientHeight) return;
+      w = box.clientWidth;
+      h = box.clientHeight;
       ctx = fitCanvas(canvas, w, h, 1.25);
       stars = Array.from({ length: Math.min(320, Math.round((w * h) / 4200)) }, () => ({
         x: Math.random(),
@@ -166,7 +169,10 @@ export function SpaceBackground() {
   }, []);
 
   return (
-    <div aria-hidden className="space pointer-events-none fixed inset-0 z-[-1]">
+    <div
+      aria-hidden
+      className="space pointer-events-none fixed inset-x-0 top-0 z-[-1] h-screen [height:100lvh]"
+    >
       <canvas
         ref={ref}
         className="h-full w-full opacity-0 transition-opacity duration-1000 motion-reduce:transition-none"

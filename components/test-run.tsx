@@ -4,7 +4,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInView, useReducedMotion } from 'framer-motion';
 import { Bug, Check, LoaderCircle, Play, Rocket, X } from 'lucide-react';
 import { TerminalWindow } from '@/components/terminal-window';
-import { fitCanvas, frameLoop, motionPaused, onThemeChange, themeColor } from '@/lib/canvas';
+import {
+  fillLetter,
+  fitCanvas,
+  frameLoop,
+  motionPaused,
+  onThemeChange,
+  themeColor,
+} from '@/lib/canvas';
+import { outlineFont, outlines } from '@/lib/name-outlines';
 import { cn } from '@/lib/utils';
 
 const suites = [
@@ -93,13 +101,14 @@ function Galaxy({ done, broken }: { done: number; broken: boolean }) {
       probe.width = w;
       probe.height = h;
       const p = probe.getContext('2d', { willReadFrequently: true })!;
-      const family = getComputedStyle(canvas).fontFamily;
-      p.font = `normal 800 expanded 100px ${family}`;
-      const px = Math.min((w * 0.88) / (p.measureText('500+').width / 100), h * 0.9);
-      p.font = `normal 800 expanded ${px}px ${family}`;
-      p.textAlign = 'center';
-      p.textBaseline = 'middle';
-      p.fillText('500+', w / 2, h / 2 + px * 0.04);
+      const letters = '500+'.split('');
+      const em = letters.reduce((sum, c) => sum + outlines[c].width, 0) / outlineFont.unitsPerEm;
+      const px = Math.min((w * 0.88) / em, h * 0.9);
+      let x = (w - em * px) / 2;
+      letters.forEach((letter) => {
+        fillLetter(p, letter, x, h / 2 + px * 0.35, px);
+        x += (outlines[letter].width / outlineFont.unitsPerEm) * px;
+      });
       const data = p.getImageData(0, 0, w, h).data;
       let spots: [number, number][] = [];
       for (let gap = 16; gap > 2 && spots.length < TOTAL; gap -= 0.25) {
@@ -238,7 +247,7 @@ export function TestRun() {
         }
       >
         <div className="grid lg:grid-cols-[1fr_1.25fr]">
-          <div className="border-b border-white/15 p-4 font-mono text-[0.8125rem] leading-6 sm:p-5 lg:border-b-0 lg:border-r">
+          <div className="p-4 font-mono text-[0.8125rem] leading-6 sm:p-5 lg:border-r lg:border-white/15">
             <p>
               <span className="text-signal">~/boundlesspay</span>{' '}
               <span className="text-db">(main)</span> $ npx vitest run
@@ -285,7 +294,7 @@ export function TestRun() {
                 );
               })}
             </ul>
-            <div className="mt-4 min-h-[6rem]">
+            <div className="mt-4 min-h-[4.5rem] sm:min-h-[6rem]">
               <p>
                 Tests {failed > 0 && <strong className="text-err">{failed} failed, </strong>}
                 <strong className="tabular-nums text-ok">{done - failed} passed</strong>
@@ -303,7 +312,7 @@ export function TestRun() {
               )}
             </div>
           </div>
-          <div className="relative min-h-[15rem] sm:min-h-[20rem]">
+          <div className="relative order-first min-h-[10rem] border-b border-white/15 sm:min-h-[20rem] lg:order-none lg:border-b-0">
             <Galaxy done={done} broken={broken} />
           </div>
         </div>

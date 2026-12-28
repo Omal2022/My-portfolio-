@@ -1,3 +1,5 @@
+import { outlineFont, outlines } from '@/lib/name-outlines';
+
 /** Resolves a theme token such as "signal" to a colour a canvas can use. */
 export const themeColor = (el: Element, token: string) =>
   `hsl(${getComputedStyle(el).getPropertyValue(`--${token}`).trim()})`;
@@ -47,4 +49,20 @@ export function onThemeChange(fn: () => void) {
   const observer = new MutationObserver(fn);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   return () => observer.disconnect();
+}
+
+/** Fills one letter of the display font from its stored outline, so every browser draws the same shape. */
+export function fillLetter(
+  ctx: CanvasRenderingContext2D,
+  letter: string,
+  x: number,
+  baseline: number,
+  fontSize: number,
+) {
+  const scale = fontSize / outlineFont.unitsPerEm;
+  ctx.save();
+  ctx.translate(x, baseline);
+  ctx.scale(scale, -scale);
+  ctx.fill(new Path2D(outlines[letter].path));
+  ctx.restore();
 }

@@ -41,7 +41,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="shell flex h-16 items-center justify-between">
-        <a href="#top" className="font-display text-lg font-extrabold">
+        <a href="#top" className="whitespace-nowrap font-display text-[0.875rem] font-extrabold min-[360px]:text-lg">
           {site.name}
         </a>
         <div className="flex items-center gap-1">

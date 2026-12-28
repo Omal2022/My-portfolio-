@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import {
+  fillLetter,
   fitCanvas,
   frameLoop,
   motionPaused,
@@ -9,6 +10,7 @@ import {
   prefersReducedMotion,
   themeColor,
 } from '@/lib/canvas';
+import { outlineFont } from '@/lib/name-outlines';
 import { cn } from '@/lib/utils';
 
 const GLYPHS = '01{}<>/;=+$#&*[]()'.split('');
@@ -84,24 +86,32 @@ export function GlyphName({ lines, className }: { lines: [string, string]; class
 
       const style = getComputedStyle(h1);
       const fontSize = parseFloat(style.fontSize);
-      cell = Math.max(4, fontSize / 27);
+      cell = Math.max(3.6, fontSize / 27);
 
       const probe = document.createElement('canvas');
       probe.width = Math.ceil(w);
       probe.height = Math.ceil(h);
       const p = probe.getContext('2d', { willReadFrequently: true })!;
-      p.font = `normal 800 expanded ${fontSize}px ${style.fontFamily}`;
-      p.textBaseline = 'alphabetic';
-      if ('letterSpacing' in p) p.letterSpacing = style.letterSpacing;
-      const metrics = p.measureText('H');
-      const spans = Array.from(h1.querySelectorAll<HTMLElement>('[data-line]'));
+      const ascent = (outlineFont.ascent / outlineFont.unitsPerEm) * fontSize;
+      const descent = (outlineFont.descent / outlineFont.unitsPerEm) * fontSize;
       const splits: number[] = [];
-      spans.forEach((span) => {
+      h1.querySelectorAll<HTMLElement>('[data-line]').forEach((span) => {
         const r = span.getBoundingClientRect();
-        const ascent = metrics.fontBoundingBoxAscent;
-        const descent = metrics.fontBoundingBoxDescent;
-        const base = r.top - box.top + PAD + (r.height - ascent - descent) / 2 + ascent;
-        p.fillText(span.textContent ?? '', r.left - box.left + PAD, base);
+        const baseline = r.top - box.top + PAD + (r.height - ascent - descent) / 2 + ascent;
+        // Take each letter's place from the page itself, so the characters always sit on the heading.
+        const text = span.firstChild!;
+        const range = document.createRange();
+        Array.from(span.textContent ?? '').forEach((letter, i) => {
+          range.setStart(text, i);
+          range.setEnd(text, i + 1);
+          fillLetter(
+            p,
+            letter,
+            range.getBoundingClientRect().left - box.left + PAD,
+            baseline,
+            fontSize,
+          );
+        });
         splits.push(r.bottom - box.top + PAD);
       });
 
@@ -197,6 +207,11 @@ export function GlyphName({ lines, className }: { lines: [string, string]; class
       pointer.y = e.clientY - r.top;
     };
 
+    // A finger lifts without moving away, so forget it or the letters stay parted.
+    const onRelease = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') pointer.x = pointer.y = -9999;
+    };
+
     let stop = () => {};
     const resize = new ResizeObserver(() => {
       if (builtWidth && Math.abs(h1.getBoundingClientRect().width - builtWidth) > 1) build();
@@ -208,6 +223,8 @@ export function GlyphName({ lines, className }: { lines: [string, string]; class
       stop = frameLoop(canvas, draw);
     });
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onRelease);
+    window.addEventListener('pointercancel', onRelease);
     const offTheme = onThemeChange(() => {
       if (sheet) paint();
       dirty = true;
@@ -219,6 +236,8 @@ export function GlyphName({ lines, className }: { lines: [string, string]; class
       resize.disconnect();
       offTheme();
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onRelease);
+      window.removeEventListener('pointercancel', onRelease);
       delete h1.dataset.glyphs;
     };
   }, []);
@@ -235,7 +254,7 @@ export function GlyphName({ lines, className }: { lines: [string, string]; class
       </h1>
       <span
         aria-hidden
-        className="glyph-caret absolute left-0 top-[0.12em] h-[0.74em] w-[0.42em] bg-signal text-[clamp(3.1rem,min(15.5vw,21svh),12.5rem)]"
+        className="glyph-caret absolute left-0 top-[0.12em] h-[0.74em] w-[0.42em] bg-signal text-[clamp(3.1rem,min(17vw,21svh),12.5rem)]"
       />
       <canvas
         ref={ref}

@@ -41,7 +41,7 @@ export default function Home() {
       <section className="shell flex min-h-[calc(100svh-4rem)] flex-col justify-center py-8 [@media(max-height:700px)]:py-2">
         <GlyphName
           lines={['Chika', 'Egulemu']}
-          className="font-display text-[clamp(3.1rem,min(15.5vw,21svh),12.5rem)] font-extrabold leading-[0.94] tracking-tight"
+          className="font-display text-[clamp(3.1rem,min(17vw,21svh),12.5rem)] font-extrabold leading-[0.94] tracking-tight"
         />
         <p className="mt-10 max-w-[24ch] text-balance text-2xl font-bold leading-snug sm:mt-10 sm:text-4xl">
           I build backends that hold up when things go wrong.
@@ -53,17 +53,22 @@ export default function Home() {
         <p className="mt-2 text-lg font-semibold text-ok">
           Open to backend and full stack roles, remote or on-site.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild size="lg" className="font-semibold">
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
+          <Button asChild size="lg" className="px-3 font-semibold sm:px-6">
             <a href="#lab">
-              <Terminal className="mr-2 h-4 w-4" aria-hidden />
+              <Terminal className="mr-2 hidden h-4 w-4 shrink-0 min-[360px]:block" aria-hidden />
               Fire a request
             </a>
           </Button>
-          <Button asChild size="lg" variant="outline" className="font-semibold">
+          <Button asChild size="lg" variant="outline" className="px-3 font-semibold sm:px-6">
             <a href="#work">See my projects</a>
           </Button>
-          <Button asChild size="lg" variant="ghost" className="font-semibold">
+          <Button
+            asChild
+            size="lg"
+            variant="ghost"
+            className="col-span-2 border font-semibold sm:border-0"
+          >
             <a href={site.cv} download>
               <Download className="mr-2 h-4 w-4" aria-hidden />
               Download CV
