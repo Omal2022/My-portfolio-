@@ -2,149 +2,190 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
-}
-
 @layer base {
   :root {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 355.7 25% 97%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 142.4 71.8% 29.2%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --radius: 0.75rem;
-  }
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --panel: 0 0% 100%;
+    --wire: 190 14% 74%;
+    --signal: 38 100% 27%;
+    --ok: 160 84% 24%;
+    --err: 6 72% 44%;
+    --cache: 335 68% 42%;
+    --db: 215 76% 42%;
+    --background: 180 16% 96%;
+    --foreground: 193 45% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 193 45% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 142 76% 36%;
-    --primary-foreground: 355.7 25% 97%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 142.4 71.8% 29.2%;
+    --popover-foreground: 193 45% 10%;
+    --primary: 44 100% 52%;
+    --primary-foreground: 193 45% 10%;
+    --secondary: 184 16% 91%;
+    --secondary-foreground: 193 45% 10%;
+    --muted: 184 16% 91%;
+    --muted-foreground: 193 14% 34%;
+    --accent: 190 22% 92%;
+    --accent-foreground: 193 45% 10%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 190 14% 84%;
+    --input: 193 10% 52%;
+    --ring: 193 45% 10%;
+    --chart-1: 44 100% 52%;
+    --chart-2: 193 45% 25%;
+    --chart-3: 190 30% 50%;
+    --chart-4: 20 80% 50%;
+    --chart-5: 150 45% 38%;
+    --radius: 0.625rem;
   }
-}
 
-@layer base {
+  .dark {
+    --panel: 190 42% 11%;
+    --wire: 190 24% 32%;
+    --signal: 44 100% 55%;
+    --ok: 157 62% 60%;
+    --err: 8 100% 71%;
+    --cache: 338 92% 77%;
+    --db: 208 96% 74%;
+    --background: 191 52% 7%;
+    --foreground: 190 20% 95%;
+    --card: 193 45% 7%;
+    --card-foreground: 190 20% 95%;
+    --popover: 193 42% 10%;
+    --popover-foreground: 190 20% 95%;
+    --primary: 44 100% 55%;
+    --primary-foreground: 193 45% 10%;
+    --secondary: 193 36% 12%;
+    --secondary-foreground: 190 20% 95%;
+    --muted: 193 36% 12%;
+    --muted-foreground: 190 12% 70%;
+    --accent: 193 30% 18%;
+    --accent-foreground: 190 20% 95%;
+    --destructive: 0 75% 60%;
+    --destructive-foreground: 193 45% 7%;
+    --border: 193 22% 22%;
+    --input: 193 12% 45%;
+    --ring: 44 100% 55%;
+  }
+
   * {
     @apply border-border;
   }
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
-  }
-  
-  /* Smooth scrolling */
+
   html {
-    scroll-behavior: smooth;
-  }
-  
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-  }
-  
-  ::-webkit-scrollbar-track {
-    background: hsl(var(--background));
-  }
-  
-  ::-webkit-scrollbar-thumb {
-    background: hsl(var(--primary) / 0.3);
-    border-radius: 4px;
-  }
-  
-  ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--primary) / 0.5);
+    color-scheme: light;
+    overflow-x: clip;
+    scroll-padding-top: 4rem;
   }
 
-  /* Matrix animation styles */
-  .matrix-bg {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: -1;
+  html.dark {
+    color-scheme: dark;
   }
 
-  /* Glassmorphism effect */
-  .glass {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+  body {
+    @apply bg-background font-sans leading-relaxed text-foreground antialiased;
   }
 
-  /* Neon glow effect */
-  .neon-glow {
-    box-shadow: 0 0 10px hsl(var(--primary) / 0.5),
-                0 0 20px hsl(var(--primary) / 0.3),
-                0 0 30px hsl(var(--primary) / 0.1);
+  a:focus-visible {
+    @apply rounded-sm outline outline-2 outline-offset-4 outline-current;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
   }
 }
 
-/* Custom animations */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { 
-    box-shadow: 0 0 5px hsl(var(--primary) / 0.5);
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
   }
-  50% { 
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.8);
+
+  .section {
+    @apply py-20 lg:py-28;
   }
-}
 
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
+  .font-display {
+    font-stretch: 125%;
+  }
 
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
+  .section-title {
+    @apply font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl;
+  }
+
+  .link {
+    @apply font-semibold underline decoration-primary decoration-[3px] underline-offset-4 hover:decoration-current;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Scroll reveals only where the browser can drive them. Elsewhere content is simply there. */
+    @supports (animation-timeline: view()) {
+      .reveal {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 55%;
+      }
+    }
+  }
+
+  /* The name is typed into empty space: a caret waits, then the characters arrive.
+     Without scripts, or if they fail, the plain heading appears by itself. */
+  .glyph-caret {
+    display: none;
+  }
+
+  [data-intro='on'] .glyph-name {
+    opacity: 0;
+    animation: glyph-fallback 0.4s 8s forwards;
+  }
+
+  [data-intro='on'] .glyph-caret {
+    display: block;
+    animation: caret 1s steps(2, jump-none) infinite;
+  }
+
+  /* Once the particles take over, the real heading stays as a faint guide under them */
+  html .glyph-name[data-glyphs='on'] {
+    opacity: 0.16;
+    animation: none;
+    transition: opacity 1.4s ease-out 0.5s;
+  }
+
+  html .glyph-name[data-glyphs='on'] ~ .glyph-caret {
+    display: none;
+  }
+
+  @keyframes glyph-fallback {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes caret {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  .space {
+    background:
+      radial-gradient(60rem 36rem at 78% 18%, hsl(var(--db) / 0.13), transparent 70%),
+      radial-gradient(46rem 32rem at 8% 78%, hsl(var(--cache) / 0.08), transparent 70%);
+  }
+
+  /* The blinking caret is the focus indicator in a terminal, plus a line under the field */
+  .terminal-input:focus-visible {
+    outline: none;
+    box-shadow: 0 1px 0 0 hsl(var(--signal));
+  }
 }
