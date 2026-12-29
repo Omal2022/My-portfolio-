@@ -97,12 +97,144 @@
 }
 
 @layer components {
-  .shell {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  /* One ruled column. On wide screens the visit trace sits in the right margin. */
+  .page-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 62rem);
+    justify-content: center;
   }
 
-  .section {
-    @apply py-14 sm:py-20 lg:py-28;
+  @media (min-width: 1280px) {
+    .page-grid {
+      grid-template-columns: minmax(1rem, 1fr) minmax(0, 62rem) minmax(13rem, 1fr);
+    }
+  }
+
+  .frame {
+    @apply w-full border-border lg:border-x xl:col-start-2 xl:row-start-1;
+  }
+
+  /* The hero stays clear, so the sky shows through it */
+  main.frame > :not(:first-child) {
+    background: hsl(var(--background) / 0.72);
+  }
+
+  .shell {
+    @apply w-full px-5 sm:px-8;
+  }
+
+  /* Lines that cross the frame and run to both edges of the screen */
+  .ruled,
+  .bus {
+    position: relative;
+  }
+
+  .ruled::after,
+  .bus::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 200vw;
+    transform: translateX(-50%);
+    pointer-events: none;
+    @apply border-border;
+  }
+
+  .ruled::after {
+    bottom: 0;
+    border-bottom-width: 1px;
+  }
+
+  .bus {
+    height: 1.75rem;
+  }
+
+  .bus::before {
+    inset-block: 0;
+    border-block-width: 1px;
+    background: hsl(var(--background));
+  }
+
+  .bus::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    border-top: 1px dashed hsl(var(--wire));
+  }
+
+  .bus span {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    animation: bus 7s linear infinite;
+  }
+
+  .bus span::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(50% - 1px);
+    width: 3.5rem;
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, hsl(var(--signal)));
+  }
+
+  section:nth-of-type(even) .bus span {
+    animation-direction: reverse;
+    animation-duration: 9s;
+  }
+
+  section:nth-of-type(even) .bus span::before {
+    background: linear-gradient(270deg, transparent, hsl(var(--ok)));
+  }
+
+  @keyframes bus {
+    from {
+      transform: translateX(-3.5rem);
+      opacity: 0;
+    }
+    8%,
+    92% {
+      opacity: 1;
+    }
+    to {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+
+  .live-dot {
+    @apply relative inline-block h-2 w-2 shrink-0 rounded-full bg-ok;
+  }
+
+  .live-dot::after {
+    content: '';
+    animation: ping 2.4s ease-out infinite;
+    @apply absolute inset-0 rounded-full bg-ok;
+  }
+
+  @keyframes ping {
+    from {
+      opacity: 0.7;
+    }
+    70%,
+    to {
+      transform: scale(2.6);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bus span,
+    .live-dot::after {
+      display: none;
+    }
+  }
+
+  [data-motion='paused'] .bus span,
+  [data-motion='paused'] .live-dot::after {
+    animation-play-state: paused;
   }
 
   .font-display {
@@ -110,7 +242,17 @@
   }
 
   .section-title {
-    @apply font-display text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl;
+    @apply font-display text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl;
+  }
+
+  .statement {
+    @apply font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-[2.5rem];
+  }
+
+  .section-title,
+  .statement,
+  .text-balance {
+    text-wrap: balance;
   }
 
   .link {
@@ -124,6 +266,12 @@
     }
   }
 
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     /* Scroll reveals only where the browser can drive them. Elsewhere content is simply there. */
     @supports (animation-timeline: view()) {
@@ -131,6 +279,13 @@
         animation: rise linear both;
         animation-timeline: view();
         animation-range: entry 0% entry 55%;
+      }
+
+      .grow-x {
+        transform-origin: left;
+        animation: grow-x cubic-bezier(0.2, 0, 0, 1) both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 30%;
       }
     }
   }
@@ -155,7 +310,9 @@
 
   [data-intro='on'] .glyph-caret {
     display: block;
-    animation: caret 1s steps(2, jump-none) infinite;
+    animation:
+      caret 1s steps(2, jump-none) infinite,
+      caret-gone 0s 8s forwards;
   }
 
   /* Once the particles take over, the real heading stays as a faint guide under them */
@@ -172,6 +329,12 @@
   @keyframes glyph-fallback {
     to {
       opacity: 1;
+    }
+  }
+
+  @keyframes caret-gone {
+    to {
+      visibility: hidden;
     }
   }
 

@@ -9,9 +9,11 @@ import {
   Globe,
   MessageSquare,
   Repeat,
+  Power,
   ShieldX,
   Siren,
   Smartphone,
+  Unplug,
   Webhook,
   type LucideIcon,
 } from 'lucide-react';
@@ -26,7 +28,7 @@ const systems: Record<SystemId, { nodes: GraphNode[]; edges: [string, string][] 
   veirapay: {
     nodes: [
       { id: 'chat', label: 'WhatsApp', tech: 'whatsapp', wide: [75, 50], tall: [78, 42] },
-      { id: 'pay', label: 'Paystack', icon: CreditCard, wide: [75, 200], tall: [262, 42] },
+      { id: 'pay', label: 'Anchor', icon: CreditCard, wide: [75, 200], tall: [262, 42] },
       { id: 'api', label: 'NestJS API', tech: 'nestjs', wide: [235, 125], tall: [170, 160] },
       { id: 'cache', label: 'Redis', tech: 'redis', wide: [395, 50], tall: [78, 278] },
       { id: 'db', label: 'PostgreSQL', tech: 'postgresql', wide: [395, 200], tall: [262, 278] },
@@ -66,13 +68,16 @@ type Step = {
   burst?: number;
   rows?: number;
 };
-type ScenarioId = 'fund' | 'retry' | 'webhook' | 'forge' | 'flood' | 'alert' | 'report';
+type ScenarioId = 'fund' | 'retry' | 'webhook' | 'forge' | 'payout' | 'flood' | 'alert' | 'report';
 type Scenario = {
   system: SystemId;
   label: string;
   icon: LucideIcon;
   command: (deal: number, shell: Shell) => string;
+  /** What happens when everything is up. */
   steps: (deal: number) => Step[];
+  /** What happens instead when some services are down. Undefined means nothing changes. */
+  broken?: (deal: number, down: string[]) => Step[] | undefined;
 };
 
 const scenarios: Record<ScenarioId, Scenario> = {
@@ -81,6 +86,86 @@ const scenarios: Record<ScenarioId, Scenario> = {
     label: 'Fund a deal',
     icon: Banknote,
     command: (d) => `curl -X POST /deals/${d}/fund -H "Idempotency-Key: deal-${d}"`,
+    broken: (d, down) => {
+      const ask: Step = {
+        from: 'chat',
+        to: 'api',
+        tone: 'signal',
+        tag: 'Deals',
+        log: `POST /deals/${d}/fund`,
+      };
+      const cache: Step[] = down.includes('cache')
+        ? [
+            {
+              from: 'api',
+              to: 'cache',
+              tone: 'err',
+              tag: 'Redis',
+              log: 'no answer, so let the database check for repeats',
+            },
+          ]
+        : [
+            {
+              from: 'api',
+              to: 'cache',
+              tone: 'cache',
+              tag: 'Redis',
+              log: `SET deal-${d} NX: OK, first time seen`,
+            },
+            { from: 'cache', to: 'api', tone: 'cache' },
+          ];
+      if (down.includes('db')) {
+        return [
+          ask,
+          ...cache,
+          {
+            from: 'api',
+            to: 'db',
+            tone: 'err',
+            tag: 'Postgres',
+            log: 'connection refused, nothing was written',
+          },
+          ...(down.includes('cache')
+            ? []
+            : [
+                {
+                  from: 'api',
+                  to: 'cache',
+                  tone: 'cache',
+                  tag: 'Redis',
+                  log: `DEL deal-${d}, so a retry can go through`,
+                } as Step,
+              ]),
+          {
+            from: 'api',
+            to: 'chat',
+            tone: 'err',
+            tag: '503',
+            log: 'Try again shortly. The deal is not marked as paid',
+          },
+        ];
+      }
+      return [
+        ask,
+        ...cache,
+        {
+          from: 'api',
+          to: 'db',
+          tone: 'db',
+          tag: 'Postgres',
+          log: 'unique key is new; debit provider; credit escrow; COMMIT',
+          rows: 2,
+        },
+        { from: 'db', to: 'api', tone: 'db' },
+        {
+          from: 'api',
+          to: 'chat',
+          tone: 'ok',
+          tag: '201',
+          log: `Created. Deal ${d} is funded, without Redis`,
+        },
+      ];
+    },
     steps: (d) => [
       { from: 'chat', to: 'api', tone: 'signal', tag: 'Deals', log: `POST /deals/${d}/fund` },
       {
@@ -108,6 +193,49 @@ const scenarios: Record<ScenarioId, Scenario> = {
     label: 'Send it twice',
     icon: Repeat,
     command: (d) => `curl -X POST /deals/${d}/fund -H "Idempotency-Key: deal-${d}"`,
+    broken: (d, down) => {
+      if (!down.includes('cache')) return undefined;
+      const start: Step[] = [
+        {
+          from: 'chat',
+          to: 'api',
+          tone: 'signal',
+          tag: 'Deals',
+          log: `POST /deals/${d}/fund, same key again`,
+        },
+        {
+          from: 'api',
+          to: 'cache',
+          tone: 'err',
+          tag: 'Redis',
+          log: 'no answer, so ask the database',
+        },
+      ];
+      return down.includes('db')
+        ? [
+            ...start,
+            { from: 'api', to: 'db', tone: 'err', tag: 'Postgres', log: 'connection refused' },
+            {
+              from: 'api',
+              to: 'chat',
+              tone: 'err',
+              tag: '503',
+              log: 'Try again shortly. Refusing beats paying twice',
+            },
+          ]
+        : [
+            ...start,
+            {
+              from: 'api',
+              to: 'db',
+              tone: 'db',
+              tag: 'Postgres',
+              log: 'unique key already used, rolled back',
+            },
+            { from: 'db', to: 'api', tone: 'db' },
+            { from: 'api', to: 'chat', tone: 'ok', tag: '200', log: 'OK. Still nobody pays twice' },
+          ];
+    },
     steps: (d) => [
       {
         from: 'chat',
@@ -137,7 +265,54 @@ const scenarios: Record<ScenarioId, Scenario> = {
     system: 'veirapay',
     label: 'Payment webhook',
     icon: Webhook,
-    command: () => 'curl -X POST /webhooks/paystack -H "x-paystack-signature: $SIGNATURE"',
+    command: () => 'curl -X POST /webhooks/anchor -H "x-anchor-signature: $SIGNATURE"',
+    broken: (d, down) => {
+      const start: Step[] = [
+        { from: 'pay', to: 'api', tone: 'signal', tag: 'Webhooks', log: 'signature valid' },
+        ...(down.includes('cache')
+          ? [
+              {
+                from: 'api',
+                to: 'cache',
+                tone: 'err',
+                tag: 'Redis',
+                log: 'no answer, so let the database check for repeats',
+              } as Step,
+            ]
+          : []),
+      ];
+      return down.includes('db')
+        ? [
+            ...start,
+            { from: 'api', to: 'db', tone: 'err', tag: 'Postgres', log: 'connection refused' },
+            {
+              from: 'api',
+              to: 'pay',
+              tone: 'err',
+              tag: '503',
+              log: 'Not saved, so the provider sends it again later',
+            },
+          ]
+        : [
+            ...start,
+            {
+              from: 'api',
+              to: 'db',
+              tone: 'db',
+              tag: 'Postgres',
+              log: `event is new, deal ${d} reconciled`,
+            },
+            { from: 'db', to: 'api', tone: 'db' },
+            {
+              from: 'api',
+              to: 'chat',
+              tone: 'ok',
+              tag: 'WhatsApp',
+              log: 'both sides told in the chat',
+            },
+            { from: 'api', to: 'pay', tone: 'ok', tag: '200', log: 'OK' },
+          ];
+    },
     steps: (d) => [
       { from: 'pay', to: 'api', tone: 'signal', tag: 'Webhooks', log: 'signature valid' },
       { from: 'api', to: 'cache', tone: 'cache', tag: 'Redis', log: 'event not seen before' },
@@ -158,7 +333,7 @@ const scenarios: Record<ScenarioId, Scenario> = {
     system: 'veirapay',
     label: 'Forge a webhook',
     icon: ShieldX,
-    command: () => 'curl -X POST /webhooks/paystack -H "x-paystack-signature: trust-me"',
+    command: () => 'curl -X POST /webhooks/anchor -H "x-anchor-signature: trust-me"',
     steps: () => [
       {
         from: 'pay',
@@ -176,6 +351,65 @@ const scenarios: Record<ScenarioId, Scenario> = {
       },
     ],
   },
+  payout: {
+    system: 'veirapay',
+    label: 'Lose a payout reply',
+    icon: Unplug,
+    command: (d) => `curl -X POST /deals/${d}/release`,
+    broken: (d, down) =>
+      down.includes('db')
+        ? [
+            {
+              from: 'chat',
+              to: 'api',
+              tone: 'signal',
+              tag: 'Deals',
+              log: `POST /deals/${d}/release`,
+            },
+            {
+              from: 'api',
+              to: 'db',
+              tone: 'err',
+              tag: 'Postgres',
+              log: 'connection refused, so no payout is sent',
+            },
+            {
+              from: 'api',
+              to: 'chat',
+              tone: 'err',
+              tag: '503',
+              log: 'Try again shortly. The money is still in escrow',
+            },
+          ]
+        : undefined,
+    steps: (d) => [
+      { from: 'chat', to: 'api', tone: 'signal', tag: 'Deals', log: `POST /deals/${d}/release` },
+      {
+        from: 'api',
+        to: 'db',
+        tone: 'db',
+        tag: 'Postgres',
+        log: 'payout recorded before it is sent',
+      },
+      { from: 'db', to: 'api', tone: 'db' },
+      { from: 'api', to: 'pay', tone: 'signal', tag: 'Anchor', log: 'transfer sent to the seller' },
+      { from: 'pay', to: 'api', tone: 'err', tag: 'Timeout', log: 'no reply. Did it go through?' },
+      {
+        from: 'api',
+        to: 'db',
+        tone: 'db',
+        tag: 'Postgres',
+        log: 'marked uncertain, automatic retry is off',
+      },
+      {
+        from: 'api',
+        to: 'chat',
+        tone: 'ok',
+        tag: '202',
+        log: 'Being checked. The seller is never paid twice',
+      },
+    ],
+  },
   flood: {
     system: 'veirapay',
     label: 'Flood it',
@@ -186,6 +420,35 @@ const scenarios: Record<ScenarioId, Scenario> = {
         bash: `for i in {1..8}; do curl /deals/${d} & done`,
         cmd: `for /L %i in (1,1,8) do start curl /deals/${d}`,
       })[shell],
+    broken: (_, down) =>
+      down.includes('cache')
+        ? [
+            {
+              from: 'chat',
+              to: 'api',
+              tone: 'signal',
+              burst: 8,
+              tag: 'Gateway',
+              log: '8 requests at once',
+            },
+            {
+              from: 'api',
+              to: 'cache',
+              tone: 'err',
+              tag: 'Redis',
+              log: 'no answer, so count in memory instead',
+            },
+            { from: 'api', to: 'chat', tone: 'ok', burst: 5, tag: '200', log: 'OK, 5 served' },
+            {
+              from: 'api',
+              to: 'chat',
+              tone: 'err',
+              burst: 3,
+              tag: '429',
+              log: 'Too Many Requests, 3 turned away',
+            },
+          ]
+        : undefined,
     steps: () => [
       {
         from: 'chat',
@@ -220,6 +483,54 @@ const scenarios: Record<ScenarioId, Scenario> = {
     label: 'Send a farm alert',
     icon: Siren,
     command: () => 'agrisos dial --from basic-phone --no-internet',
+    broken: (_, down) => {
+      const db: Step[] = down.includes('db')
+        ? [
+            {
+              from: 'api',
+              to: 'db',
+              tone: 'err',
+              tag: 'Mongo',
+              log: 'no answer, so keep the alert in memory',
+            },
+          ]
+        : [
+            { from: 'api', to: 'db', tone: 'db', tag: 'Mongo', log: 'alert saved' },
+            { from: 'db', to: 'api', tone: 'db' },
+          ];
+      const reach: Step[] = down.includes('sms')
+        ? [
+            {
+              from: 'api',
+              to: 'sms',
+              tone: 'err',
+              tag: 'Twilio',
+              log: 'no answer, alert stays in the queue',
+            },
+            {
+              from: 'api',
+              to: 'phone',
+              tone: 'ok',
+              tag: 'USSD',
+              log: '"We have your alert and will keep trying."',
+            },
+          ]
+        : [
+            { from: 'api', to: 'sms', tone: 'cache', tag: 'Twilio', log: 'SMS queued' },
+            { from: 'sms', to: 'phone', tone: 'ok', tag: 'SMS', log: '"We got your alert."' },
+          ];
+      return [
+        {
+          from: 'phone',
+          to: 'api',
+          tone: 'signal',
+          tag: 'USSD',
+          log: 'farmer reports an emergency, no internet',
+        },
+        ...db,
+        ...reach,
+      ];
+    },
     steps: () => [
       {
         from: 'phone',
@@ -251,6 +562,48 @@ const scenarios: Record<ScenarioId, Scenario> = {
     label: 'Report from the web',
     icon: Globe,
     command: () => 'curl -X POST /alerts -d "crop disease on my farm"',
+    broken: (_, down) => {
+      const db: Step[] = down.includes('db')
+        ? [
+            {
+              from: 'api',
+              to: 'db',
+              tone: 'err',
+              tag: 'Mongo',
+              log: 'no answer, so keep the alert in memory',
+            },
+          ]
+        : [
+            { from: 'api', to: 'db', tone: 'db', tag: 'Mongo', log: 'alert saved' },
+            { from: 'db', to: 'api', tone: 'db' },
+          ];
+      const reach: Step[] = down.includes('sms')
+        ? [
+            {
+              from: 'api',
+              to: 'sms',
+              tone: 'err',
+              tag: 'Twilio',
+              log: 'no answer, alert stays in the queue',
+            },
+            {
+              from: 'api',
+              to: 'web',
+              tone: 'ok',
+              tag: '202',
+              log: 'Accepted. We will keep trying',
+            },
+          ]
+        : [
+            { from: 'api', to: 'sms', tone: 'cache', tag: 'Twilio', log: 'SMS queued' },
+            { from: 'sms', to: 'phone', tone: 'ok', tag: 'SMS', log: '"We got your alert."' },
+          ];
+      return [
+        { from: 'web', to: 'api', tone: 'signal', tag: 'Alerts', log: 'POST /alerts' },
+        ...db,
+        ...reach,
+      ];
+    },
     steps: () => [
       { from: 'web', to: 'api', tone: 'signal', tag: 'Alerts', log: 'POST /alerts' },
       { from: 'api', to: 'db', tone: 'db', tag: 'Mongo', log: 'alert saved' },
@@ -259,6 +612,17 @@ const scenarios: Record<ScenarioId, Scenario> = {
       { from: 'sms', to: 'phone', tone: 'ok', tag: 'SMS', log: 'delivered to the farmer' },
     ],
   },
+};
+// The services a visitor may switch off, and the words that name them in the terminal.
+const killable: Record<SystemId, { id: string; label: string; word: string }[]> = {
+  veirapay: [
+    { id: 'cache', label: 'Redis', word: 'redis' },
+    { id: 'db', label: 'PostgreSQL', word: 'postgres' },
+  ],
+  agrisos: [
+    { id: 'sms', label: 'Twilio', word: 'twilio' },
+    { id: 'db', label: 'MongoDB', word: 'mongo' },
+  ],
 };
 const scenarioIds = Object.keys(scenarios) as ScenarioId[];
 
@@ -295,12 +659,11 @@ const notFound: Record<Shell, (word: string) => string> = {
 
 type Line =
   | { id: number; kind: 'command'; text: string }
-  | { id: number; kind: 'log'; tone: Tone; tag: string; time: string; text: string }
+  | { id: number; kind: 'log'; tone: Tone; tag: string; text: string }
   | { id: number; kind: 'text'; text: string };
 type NewLine = Line extends infer L ? (L extends Line ? Omit<L, 'id'> : never) : never;
 
 const HOP_SECONDS = 0.5;
-const clock = () => new Date().toLocaleTimeString('en-GB');
 
 export function RequestLab() {
   const reduced = useReducedMotion();
@@ -313,7 +676,9 @@ export function RequestLab() {
   const [hopId, setHopId] = useState(0);
   const [rows, setRows] = useState(0);
   const [value, setValue] = useState('');
+  const [down, setDown] = useState<Record<SystemId, string[]>>({ veirapay: [], agrisos: [] });
   const deal = useRef(41);
+  const funded = useRef(false);
   const lineId = useRef(0);
   const started = useRef(false);
   const history = useRef<{ items: string[]; at: number }>({ items: [], at: 0 });
@@ -325,7 +690,8 @@ export function RequestLab() {
   const step = typing ? undefined : steps[index];
   const running = Boolean(typing || step);
   const last = steps[steps.length - 1];
-  const system = systems[scenarios[current].system];
+  const systemId = scenarios[current].system;
+  const system = systems[systemId];
 
   const print = useCallback((...added: NewLine[]) => {
     setLines((prev) =>
@@ -336,18 +702,46 @@ export function RequestLab() {
   const run = useCallback(
     (id: ScenarioId, typed: boolean) => {
       started.current = true;
+      const off = down[scenarios[id].system];
+      const plan = (which: ScenarioId, n: number) =>
+        (off.length && scenarios[which].broken?.(n, off)) || scenarios[which].steps(n);
       // Retries, webhooks and reads need a funded deal, so fund one first if there is none.
-      const needsDeal = deal.current === 41 && ['retry', 'webhook', 'flood'].includes(id);
-      if (id === 'fund' || needsDeal) deal.current += 1;
+      const needsDeal = !funded.current && ['retry', 'webhook', 'payout', 'flood'].includes(id);
+      const dbDown = off.includes('db');
+      if (id === 'fund' || (needsDeal && deal.current === 41)) deal.current += 1;
       const d = deal.current;
+      if (id === 'fund' || needsDeal) funded.current = !dbDown;
       setCurrent(id);
-      setSteps([...(needsDeal ? scenarios.fund.steps(d) : []), ...scenarios[id].steps(d)]);
+      // With the database down there is no deal to retry, only the failed attempt to fund it.
+      setSteps(
+        needsDeal && dbDown && id === 'retry'
+          ? plan('fund', d)
+          : [...(needsDeal && !dbDown ? plan('fund', d) : []), ...plan(id, d)],
+      );
       setIndex(0);
       setHopId((n) => n + 1);
       if (!typed) setTyping({ text: scenarios[id].command(d, shell), shown: 0 });
     },
-    [shell],
+    [shell, down],
   );
+
+  const toggle = (systemId: SystemId, id: string) => {
+    if (running) return;
+    const service = killable[systemId].find((k) => k.id === id);
+    if (!service) return;
+    started.current = true;
+    const off = down[systemId].includes(id);
+    setDown({
+      ...down,
+      [systemId]: off ? down[systemId].filter((x) => x !== id) : [...down[systemId], id],
+    });
+    print({
+      kind: 'log',
+      tone: off ? 'ok' : 'err',
+      tag: off ? 'UP' : 'DOWN',
+      text: off ? `${service.label} is back` : `${service.label} is off. Now send a request`,
+    });
+  };
 
   // One request on arrival, so the diagram explains itself. After that it waits.
   useEffect(() => {
@@ -380,8 +774,7 @@ export function RequestLab() {
     if (!step) return;
     const travel = reduced ? 0 : HOP_SECONDS + ((step.burst ?? 1) - 1) * 0.05 + 0.06;
     const timer = setTimeout(() => {
-      if (step.log)
-        print({ kind: 'log', tone: step.tone, tag: step.tag ?? '', time: clock(), text: step.log });
+      if (step.log) print({ kind: 'log', tone: step.tone, tag: step.tag ?? '', text: step.log });
       if (step.rows) setRows((n) => n + step.rows!);
       setIndex((i) => i + 1);
       setHopId((n) => n + 1);
@@ -408,10 +801,23 @@ export function RequestLab() {
     switch (word) {
       case 'help':
         return say(
-          'VeiraPay   fund  retry  webhook  forge  flood',
+          'VeiraPay   fund  retry  webhook  forge  payout  flood',
           'AgriSOS    alert  report',
+          'Break it   kill redis  start redis  (or postgres, twilio, mongo)',
           'Me         whoami  ls  cv  contact  clear',
         );
+      case 'kill':
+      case 'start': {
+        const target = text.split(/\s+/)[1]?.toLowerCase();
+        const owner = (Object.keys(killable) as SystemId[]).find((k) =>
+          killable[k].some((x) => x.word === target),
+        );
+        if (!owner) return say(`${word} what? Try redis, postgres, twilio or mongo.`);
+        const service = killable[owner].find((x) => x.word === target)!;
+        if (down[owner].includes(service.id) === (word === 'kill'))
+          return say(`${service.label} is already ${word === 'kill' ? 'down' : 'up'}.`);
+        return toggle(owner, service.id);
+      }
       case 'whoami':
         return say('Chika Egulemu, full stack software engineer from Nigeria');
       case 'ls':
@@ -440,22 +846,49 @@ export function RequestLab() {
   const lastLine = lines[lines.length - 1];
 
   return (
-    <div ref={section} className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
-      <div className="flex flex-col rounded-xl border bg-panel">
+    <div
+      ref={section}
+      className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]"
+    >
+      <div className="flex flex-col border-b bg-panel/60 lg:border-b-0 lg:border-r">
         <div className="flex flex-1 items-center p-4 sm:p-6">
           <FlowGraph
-            key={scenarios[current].system}
+            key={systemId}
             nodes={system.nodes}
             edges={system.edges}
             hop={hop}
             active={step ? step.from : !typing && last ? last.to : null}
             activeTone={step ? step.tone : last ? last.tone : 'signal'}
             seconds={reduced ? 0 : HOP_SECONDS}
+            down={down[systemId]}
+            onNode={(id) => toggle(systemId, id)}
             wideSize={[470, 250]}
             tallSize={[340, 320]}
           />
         </div>
-        <div className="space-y-4 border-t p-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2 border-t px-5 py-5 sm:px-8">
+          <h3 className="w-full font-bold">Take something down</h3>
+          {killable[systemId].map(({ id, label }) => {
+            const off = down[systemId].includes(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={off}
+                aria-disabled={running}
+                onClick={() => toggle(systemId, id)}
+                className={cn(
+                  'inline-flex h-11 items-center gap-2 rounded-lg border px-3.5 text-[0.9375rem] font-semibold transition-colors duration-150 aria-disabled:cursor-wait',
+                  off ? 'border-err text-err' : 'hover:bg-accent',
+                )}
+              >
+                <Power className="h-4 w-4" aria-hidden />
+                {label} {off ? 'is down' : ''}
+              </button>
+            );
+          })}
+        </div>
+        <div className="space-y-4 border-t px-5 py-5 sm:px-8">
           {(['veirapay', 'agrisos'] as const).map((id) => (
             <div key={id}>
               <h3 className="mb-2 font-bold">
@@ -463,7 +896,7 @@ export function RequestLab() {
                   ? 'VeiraPay, payments in a chat'
                   : 'AgriSOS, help without internet'}
               </h3>
-              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
                 {scenarioIds
                   .filter((s) => scenarios[s].system === id)
                   .map((s) => {
@@ -494,7 +927,7 @@ export function RequestLab() {
 
       <TerminalWindow
         style={{ backgroundColor: shells[shell].bg }}
-        className="transition-colors duration-300"
+        className="rounded-none border-0 shadow-none transition-colors duration-300"
         tabs={(Object.keys(shells) as Shell[]).map((id) => (
           <button
             key={id}
@@ -514,7 +947,7 @@ export function RequestLab() {
           </button>
         ))}
       >
-        <div className="relative h-[21rem] sm:h-[27rem] lg:h-auto lg:min-h-[30rem] lg:flex-1">
+        <div className="relative h-[21rem] sm:h-[27rem] lg:h-auto lg:min-h-[26rem] lg:flex-1">
           <div
             ref={screen}
             onClick={() =>
@@ -543,7 +976,6 @@ export function RequestLab() {
                   key={line.id}
                   className="flex gap-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-2"
                 >
-                  <span className="hidden text-muted-foreground sm:inline">{line.time}</span>
                   <span className={cn('w-[4.75rem] shrink-0 font-semibold', toneText[line.tone])}>
                     {line.tag}
                   </span>
@@ -591,6 +1023,32 @@ export function RequestLab() {
               </form>
             )}
           </div>
+        </div>
+        {/* The request as a trace: one segment for each hop, in the colour of the service it touched */}
+        <div
+          aria-hidden
+          className="flex h-7 items-center gap-1 border-t border-white/15 px-4 sm:px-5"
+        >
+          {steps.map((s, i) => (
+            <span
+              key={i}
+              className={cn(
+                'h-1.5 flex-1 overflow-hidden rounded-full bg-white/10',
+                toneText[s.tone],
+              )}
+            >
+              <span
+                className="block h-full origin-left bg-current ease-linear"
+                style={{
+                  transform: `scaleX(${!typing && i <= index ? 1 : 0})`,
+                  transition:
+                    i === index && !typing && !reduced
+                      ? `transform ${HOP_SECONDS}s linear`
+                      : 'none',
+                }}
+              />
+            </span>
+          ))}
         </div>
         <p className="flex justify-between gap-4 border-t border-white/15 px-4 py-2.5 text-sm tabular-nums sm:px-5">
           <span>{running ? 'Request in flight' : 'Ready'}</span>

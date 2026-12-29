@@ -13,12 +13,13 @@ import { techIcons, type TechIconName } from '@/lib/tech-icons';
 
 // The solar system: data closest to the core, then services, then what ships them.
 const ORBITS: { rx: number; speed: number; icons: TechIconName[] }[] = [
-  { rx: 0.16, speed: 0.00005, icons: ['postgresql', 'redis', 'mongodb'] },
-  { rx: 0.28, speed: -0.000032, icons: ['nestjs', 'nodedotjs', 'typescript', 'express'] },
-  { rx: 0.42, speed: 0.00002, icons: ['docker', 'github', 'adonisjs', 'react', 'whatsapp'] },
+  { rx: 0.36, speed: 0.00005, icons: ['postgresql', 'redis', 'mongodb'] },
+  { rx: 0.66, speed: -0.000032, icons: ['nestjs', 'nodedotjs', 'typescript', 'express'] },
+  { rx: 1, speed: 0.00002, icons: ['docker', 'github', 'adonisjs', 'react', 'whatsapp'] },
 ];
-const TILT = -0.32;
+const TILT = -0.2;
 const SQUASH = 0.42;
+const RADIUS = 195;
 
 export function SpaceBackground() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -48,7 +49,7 @@ export function SpaceBackground() {
     };
 
     const place = (orbit: (typeof ORBITS)[number], angle: number, cx: number, cy: number) => {
-      const rx = orbit.rx * Math.max(w, 700);
+      const rx = orbit.rx * RADIUS;
       const x = Math.cos(angle) * rx;
       const y = Math.sin(angle) * rx * SQUASH;
       return {
@@ -63,7 +64,7 @@ export function SpaceBackground() {
       time += dt;
       const scroll = window.scrollY;
       // The system belongs to the hero. Only stars stay behind the reading.
-      const strength = Math.max(0, 1 - scroll / (h * 0.75)) * (w < 768 ? 0.4 : 1);
+      const strength = Math.max(0, 1 - scroll / (h * 0.75));
       ctx.clearRect(0, 0, w, h);
 
       ctx.fillStyle = colors.star;
@@ -74,22 +75,23 @@ export function SpaceBackground() {
         ctx.fillRect(s.x * w, y, size, size);
       }
 
-      const cx = w * 0.82;
-      const cy = h * 0.46 - scroll * 0.3;
-      if (strength > 0) {
+      // Fills the gap to the right of the first name. Narrower screens have no gap, so no system.
+      const cx = w / 2 + Math.min(w, 992) / 2 - 238;
+      const cy = 172 - scroll;
+      if (strength > 0 && w >= 1024) {
         ORBITS.forEach((orbit, i) => {
-          const rx = orbit.rx * Math.max(w, 700);
-          ctx.globalAlpha = 0.22 * strength;
+          const rx = orbit.rx * RADIUS;
+          ctx.globalAlpha = 0.4 * strength;
           ctx.strokeStyle = colors.wire;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.ellipse(cx, cy, rx, rx * SQUASH, TILT, 0, Math.PI * 2);
           ctx.stroke();
 
-          // A request running the orbit, with a fading tail. On a phone it would cross the text.
-          for (let t = 0; t < 14 && w >= 768; t++) {
+          // A request running the orbit, with a fading tail
+          for (let t = 0; t < 14; t++) {
             const dir = Math.sign(orbit.speed);
-            const p = place(orbit, time * 0.0005 * dir + i * 2 - t * 0.022 * dir, cx, cy);
+            const p = place(orbit, time * 0.0005 * dir + i * 2 - t * 0.03 * dir, cx, cy);
             ctx.globalAlpha = (1 - t / 14) * 0.85 * strength;
             ctx.fillStyle = i === 1 ? colors.ok : colors.signal;
             ctx.beginPath();
@@ -100,12 +102,11 @@ export function SpaceBackground() {
           orbit.icons.forEach((name, n) => {
             const angle = time * orbit.speed + (n / orbit.icons.length) * Math.PI * 2;
             const p = place(orbit, angle, cx, cy);
-            const size = 18 + p.depth * 18;
-            if (w < 768) return; // no room beside the text on a phone
+            const size = 15 + p.depth * 13;
             ctx.save();
             ctx.translate(p.x - size / 2, p.y - size / 2);
             ctx.scale(size / 24, size / 24);
-            ctx.globalAlpha = (0.2 + p.depth * 0.4) * strength;
+            ctx.globalAlpha = (0.35 + p.depth * 0.6) * strength;
             ctx.fillStyle = colors.star;
             ctx.fill(paths.get(name)!);
             ctx.restore();

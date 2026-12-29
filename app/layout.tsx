@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Archivo, Spline_Sans_Mono } from 'next/font/google';
 import { SpaceBackground } from '@/components/space-background';
 import { SiteHeader } from '@/components/site-header';
+import { VisitTrace } from '@/components/visit-trace';
 import { ThemeProvider } from '@/components/theme-provider';
 import { site } from '@/lib/site';
 
@@ -69,9 +70,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </a>
           <SpaceBackground />
           <SiteHeader />
-          <main id="main" className="overflow-x-clip">
-            {children}
-          </main>
+          <div className="page-grid overflow-x-clip">
+            <main id="main" className="frame min-w-0">
+              {children}
+            </main>
+            <VisitTrace />
+          </div>
         </ThemeProvider>
       </body>
     </html>

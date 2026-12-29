@@ -57,7 +57,7 @@ export function CommandMenu() {
       >
         <Search className="h-4 w-4" aria-hidden />
         <span className="hidden md:inline">Jump to</span>
-        <kbd className="hidden font-mono text-xs md:inline">Ctrl K</kbd>
+        <kbd className="hidden font-mono text-xs lg:inline">Ctrl K</kbd>
       </button>
       <CommandDialog open={open} onOpenChange={setOpen}>
         <DialogTitle className="sr-only">Command menu</DialogTitle>

@@ -13,10 +13,92 @@ export const site = {
 };
 
 export const navItems = [
+  { name: 'Timeline', href: '#timeline' },
   { name: 'Demo', href: '#lab' },
   { name: 'Projects', href: '#work' },
   { name: 'Stack', href: '#stack' },
   { name: 'Contact', href: '#contact' },
+];
+
+export const timeline: {
+  name: string;
+  what: string;
+  kind: 'role' | 'project';
+  from: string;
+  /** Left out while the work is still going on. */
+  to?: string;
+  href: string;
+}[] = [
+  {
+    name: 'PluraCode',
+    what: 'Full stack instructor',
+    kind: 'role',
+    from: '2026-06',
+    href: '#teaching',
+  },
+  {
+    name: 'Freelance',
+    what: 'Backend instructor',
+    kind: 'role',
+    from: '2026-06',
+    href: '#teaching',
+  },
+  {
+    name: 'BoundlessPay',
+    what: 'Software engineer',
+    kind: 'role',
+    from: '2025-10',
+    to: '2026-08',
+    href: '#experience',
+  },
+  {
+    name: 'VeiraPay',
+    what: 'Backend engineer',
+    kind: 'role',
+    from: '2025-05',
+    to: '2026-05',
+    href: '#veirapay',
+  },
+  {
+    name: 'Edo State Government',
+    what: 'Frontend developer',
+    kind: 'role',
+    from: '2023-03',
+    to: '2025-02',
+    href: '#edo',
+  },
+  {
+    name: 'CXUREPAY',
+    what: 'Escrow platform',
+    kind: 'project',
+    from: '2025-11',
+    to: '2025-12',
+    href: '#more',
+  },
+  {
+    name: 'ZeroFlow Lite',
+    what: 'Zenith Bank Hackathon',
+    kind: 'project',
+    from: '2025-11',
+    to: '2025-11',
+    href: '#more',
+  },
+  {
+    name: 'AgriSOS',
+    what: "2nd, Africa's Talking Hackathon",
+    kind: 'project',
+    from: '2025-08',
+    to: '2025-08',
+    href: '#more',
+  },
+  {
+    name: 'ScribeWise',
+    what: 'AI notes app',
+    kind: 'project',
+    from: '2025-08',
+    to: '2025-08',
+    href: '#more',
+  },
 ];
 
 export const projects: {
@@ -83,20 +165,28 @@ export const veiraPay: { stack: TechIconName[]; built: { title: string; body: st
   stack: ['nestjs', 'typescript', 'postgresql', 'redis', 'whatsapp'],
   built: [
     {
-      title: 'A double-entry ledger',
-      body: 'Every transaction writes a debit and a matching credit, so the books balance and fraud is easier to catch.',
+      title: 'Escrow and its accounting',
+      body: 'Collecting, holding, paying out, refunding and fees, connected to Anchor accounts and transfers. If a payout has an uncertain outcome, it is never blindly sent again.',
     },
     {
-      title: 'An escrow state machine',
-      body: 'Creation, funding, disputes and release. Money can only move along a path the deal allows.',
+      title: 'Sign-up inside WhatsApp',
+      body: 'Registration with clear consent, built on Meta WhatsApp Flows, with durable messaging behind it.',
     },
     {
-      title: 'Deals inside a chat',
-      body: 'A conversational flow for payments, logistics and deal tracking, with no app to install.',
+      title: 'ID numbers stay out of the chat',
+      body: 'BVN and NIN are never typed into WhatsApp. The user gets an encrypted, short-lived private link instead.',
     },
     {
-      title: 'Two payment providers',
-      body: 'Paystack and Flutterwave, with webhooks that fund the escrow and reconcile it automatically.',
+      title: 'Identity checks that must match',
+      body: 'Didit live KYC with signed webhooks, matching BVN or NIN, liveness, face and email. Corrections are audited, never overwritten.',
+    },
+    {
+      title: 'Tools for staff',
+      body: 'Auth0 sign-in with MFA, staff identities kept apart from customers, risk findings that need a review, and approvals that leave a trail.',
+    },
+    {
+      title: 'Careful releases',
+      body: 'Encrypted backups with restores that are verified, staged migrations, and releases on Render that wait for the right database schema.',
     },
   ],
 };
@@ -131,6 +221,21 @@ export const boundlessPay: { stack: TechIconName[]; built: { title: string; item
       },
     ],
   };
+
+export const edoState = [
+  {
+    title: 'The official website',
+    body: 'Designed, built and launched the office’s public blog and content site, accessible and mobile friendly.',
+  },
+  {
+    title: 'A CMS for the staff',
+    body: 'A custom content system, so people who do not code could write, edit and publish without waiting for a developer.',
+  },
+  {
+    title: 'Found in search',
+    body: 'Structured data, semantic markup and performance work that improved how the content showed up in search.',
+  },
+];
 
 export const teaching = [
   {
@@ -187,7 +292,7 @@ export const stackLayers: { name: string; items: Tech[] }[] = [
       {
         name: 'TypeScript',
         icon: 'typescript',
-        usedIn: ['VeiraPay', 'CXUREPAY', 'ZeroFlow Lite', 'ScribeWise'],
+        usedIn: ['VeiraPay', 'BoundlessPay', 'CXUREPAY', 'ZeroFlow Lite', 'ScribeWise'],
       },
       { name: 'AdonisJS', icon: 'adonisjs', usedIn: ['BoundlessPay'] },
       { name: 'Express', icon: 'express', usedIn: ['CXUREPAY', 'ZeroFlow Lite', 'AgriSOS'] },

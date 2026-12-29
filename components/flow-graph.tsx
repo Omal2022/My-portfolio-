@@ -111,13 +111,19 @@ function Drawing({
   activeTone,
   directed,
   seconds,
+  down,
+  onNode,
   className,
 }: FlowGraphProps & { layout: 'wide' | 'tall'; size: Point; className: string }) {
   const axis: Axis = layout === 'wide' ? 'x' : 'y';
   const at = (id: string) => nodes.find((n) => n.id === id)![layout];
 
   return (
-    <svg viewBox={`0 0 ${size[0]} ${size[1]}`} className={cn('h-auto w-full', className)} aria-hidden>
+    <svg
+      viewBox={`0 0 ${size[0]} ${size[1]}`}
+      className={cn('h-auto w-full', className)}
+      aria-hidden
+    >
       {edges.map(([a, b]) => {
         const c = curve(at(a), at(b), axis);
         const live = hop && ((hop.from === a && hop.to === b) || (hop.from === b && hop.to === a));
@@ -168,8 +174,13 @@ function Drawing({
         const [x, y] = node[layout];
         const on = active === node.id;
         const Icon = node.icon;
+        const dead = down?.includes(node.id);
         return (
-          <g key={node.id} transform={`translate(${x - NODE_W / 2} ${y - NODE_H / 2})`}>
+          <g
+            key={node.id}
+            transform={`translate(${x - NODE_W / 2} ${y - NODE_H / 2})`}
+            onClick={onNode && (() => onNode(node.id))}
+          >
             {on && (
               <motion.rect
                 key={`pulse-${hop?.id ?? 'rest'}`}
@@ -186,18 +197,32 @@ function Drawing({
                 transition={{ duration: 0.45, ease: 'easeOut' }}
               />
             )}
-            <g className={on ? toneText[activeTone] : 'text-wire'}>
+            <g className={dead ? 'text-err' : on ? toneText[activeTone] : 'text-wire'}>
               <rect
                 width={NODE_W}
                 height={NODE_H}
                 rx={12}
                 strokeWidth={on ? 2.5 : 1.5}
                 stroke="currentColor"
+                strokeDasharray={dead ? '6 5' : undefined}
                 className="fill-panel transition-[stroke] duration-200"
               />
             </g>
-            <g className="text-foreground">
-              {node.tech && <TechIcon name={node.tech} x={NODE_W / 2 - 12} y={11} width={24} height={24} />}
+            {dead && (
+              <g className="text-err" transform={`translate(${NODE_W - 4} 4)`}>
+                <circle r={11} className="fill-panel" stroke="currentColor" strokeWidth={2} />
+                <path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="currentColor" strokeWidth={2} />
+              </g>
+            )}
+            <g
+              className={cn(
+                'text-foreground transition-opacity duration-200',
+                dead && 'opacity-50',
+              )}
+            >
+              {node.tech && (
+                <TechIcon name={node.tech} x={NODE_W / 2 - 12} y={11} width={24} height={24} />
+              )}
               {Icon && <Icon x={NODE_W / 2 - 12} y={11} width={24} height={24} />}
               <text
                 x={NODE_W / 2}
@@ -224,6 +249,9 @@ type FlowGraphProps = {
   directed?: boolean;
   /** Seconds a packet takes to cross an edge. 0 draws no packets. */
   seconds: number;
+  /** Services that are switched off. */
+  down?: string[];
+  onNode?: (id: string) => void;
 };
 
 export function FlowGraph({
