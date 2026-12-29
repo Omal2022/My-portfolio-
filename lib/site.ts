@@ -53,10 +53,10 @@ export const timeline: {
   },
   {
     name: 'VeiraPay',
-    what: 'Backend engineer',
+    what: 'Backend engineer, remote',
     kind: 'role',
-    from: '2025-05',
-    to: '2026-05',
+    from: '2024-05',
+    to: '2026-10',
     href: '#veirapay',
   },
   {

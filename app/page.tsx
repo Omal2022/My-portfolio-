@@ -124,7 +124,7 @@ export default function Home() {
               </div>
               <p className="text-lg text-muted-foreground">
                 An escrow and commerce platform that lives inside WhatsApp. I built and ran its
-                backend in NestJS from May 2025 to May 2026.
+                backend in NestJS, fully remote, from May 2024 to October 2026.
               </p>
             </div>
           </Row>
